@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.82.1](https://github.com/indykite/indykite-sdk-go/compare/v0.82.0...v0.82.1) (2026-11-30)
+
+
+### Miscellaneous Chores
+
+* **deps:** update all non-major dependencies ([a6c20dc](https://github.com/indykite/indykite-sdk-go/commit/a6c20dc96da4b1539cbcf72b55162a92f97252d8))
+* **deps:** update ci-configs ([2853956](https://github.com/indykite/indykite-sdk-go/commit/2853956d78ef4b998fbbad69044880cf4a967f92))
+* **deps:** update golang:1.27-alpine Docker digest to 70bd7dd ([713b5a5](https://github.com/indykite/indykite-sdk-go/commit/713b5a52d01deacbfe9196cda52c9bb34919a5ba))
+* **deps:** update pre-commit hook renovatebot/pre-commit-hooks to v44.264.1 ([4a258b7](https://github.com/indykite/indykite-sdk-go/commit/4a258b7158e253351d11ced10f35fbe886aa3109))
+
 ## [0.82.0](https://github.com/indykite/indykite-sdk-go/compare/v0.81.0...v0.82.0) (2026-11-19)
 
 
