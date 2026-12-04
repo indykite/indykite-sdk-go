@@ -65,6 +65,11 @@ The token-introspect spec for IKG schema `v2` picks the first `v2` project of
 the organization and skips while there is none; the platform refuses `v2` on
 project creation today, so the spec activates on its own once that changes.
 
+The project-error specs need no fixture and assume nothing about the project:
+they read `PROJECT_ID` and every project of the organization, and only check
+that an error, when a project reports one, comes with a message. They pass on
+a project in any state and on a platform that does not report errors yet.
+
 CI needs no manual copies: both the Integration job (go-tests.yaml) and the
 go-sdk-tests pipeline image (docker/infra/startscript.sh) run `setup apply`
 themselves before the tests and adopt the env it prints.

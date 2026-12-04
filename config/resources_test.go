@@ -366,6 +366,112 @@ var _ = Describe("Token Introspect node identity", func() {
 	})
 })
 
+var _ = Describe("Project error", func() {
+	It("reads the error of a project that failed to be set up", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"FAILED",` +
+				`"error":{"code":4,"message":"The specified database does not exist."}}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.IkgStatus).To(Equal(config.ProjectIkgStatusFailed))
+		Expect(got.Error).To(Equal(&config.ProjectError{
+			Code:    config.ProjectErrorDatabaseNotFound,
+			Message: "The specified database does not exist.",
+		}))
+	})
+
+	It("reads the error of an active project whose last update failed", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"ACTIVE",` +
+				`"error":{"code":2,"message":"Unable to connect to your database."}}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.IkgStatus).To(Equal(config.ProjectIkgStatusActive))
+		Expect(got.Error).NotTo(BeNil())
+		Expect(got.Error.Code).To(Equal(config.ProjectErrorConnectionFailed))
+		Expect(got.Error.Message).To(Equal("Unable to connect to your database."))
+	})
+
+	It("keeps a code the SDK does not know yet", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"FAILED","error":{"code":99,"message":"new"}}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.Error).To(Equal(&config.ProjectError{Code: 99, Message: "new"}))
+	})
+
+	It("keeps an error with code 0, which is not the same as no error", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"FAILED","error":{"code":0,"message":"Unknown error."}}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.Error).To(Equal(&config.ProjectError{Code: 0, Message: "Unknown error."}))
+	})
+
+	It("reads the error whatever the status, also on a new project that is not active yet", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"PENDING","error":{"code":1,"message":"setup"}}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.IkgStatus).To(Equal("PENDING"))
+		Expect(got.Error).To(Equal(&config.ProjectError{Code: config.ProjectErrorSetupFailed, Message: "setup"}))
+	})
+
+	It("leaves the error nil when the platform sends an explicit null", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"ACTIVE","error":null}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.Error).To(BeNil())
+	})
+
+	It("leaves the error nil when the project has none", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			read: `{"id":"gid:proj","name":"proj","ikg_status":"ACTIVE"}`,
+		}))
+
+		got, err := admin.Projects().Read(ctx, "gid:proj")
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got.Error).To(BeNil())
+	})
+
+	It("reads the error of each project in a full listing", func(ctx SpecContext) {
+		var rec recorder
+		admin := adminTo(crudHandler(&rec, "/configs/v1/projects", crudResponses{
+			list: `{"data":[` +
+				`{"id":"gid:ok","name":"ok","ikg_status":"ACTIVE"},` +
+				`{"id":"gid:bad","name":"bad","ikg_status":"FAILED","error":{"code":7,"message":"too slow"}}]}`,
+		}))
+
+		got, err := admin.Projects().List(ctx, "gid:org", config.WithFullFetch())
+		Expect(err).NotTo(HaveOccurred())
+		Expect(got).To(HaveLen(2))
+		Expect(got[0].Error).To(BeNil())
+		Expect(got[1].Error).To(Equal(&config.ProjectError{
+			Code: config.ProjectErrorSetupTimedOut, Message: "too slow",
+		}))
+	})
+})
+
 var _ = Describe("Project IKG schema version", func() {
 	It("sends the schema version on create and reads it back", func(ctx SpecContext) {
 		var rec recorder

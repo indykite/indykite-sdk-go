@@ -96,6 +96,42 @@ var _ = Describe("Config (live platform)", Label("integration"), func() {
 		Expect(got.IkgSchemaVersion).To(BeElementOf("", config.IkgSchemaVersionV1, config.IkgSchemaVersionV2))
 	})
 
+	// Nothing is assumed about the project: it may be new and still pending,
+	// active, paused or failed, may carry an error in any of these states, and
+	// a platform that predates the field never sends one. The only thing that
+	// holds everywhere is that an error, when present, comes with a message;
+	// the code may be any number, 0 included.
+	expectWellFormedError := func(p *config.Project) {
+		GinkgoHelper()
+		if p.Error == nil {
+			return
+		}
+		GinkgoWriter.Printf("project %s (%s) reports error %d: %s\n",
+			p.ID, p.IkgStatus, p.Error.Code, p.Error.Message)
+		Expect(p.Error.Message).NotTo(BeEmpty(), "project %s", p.ID)
+	}
+
+	It("reads the error of the project, if it has one", func(ctx SpecContext) {
+		project := requireProject()
+
+		got, err := admin.Projects().Read(ctx, project)
+		Expect(err).NotTo(HaveOccurred())
+		expectWellFormedError(got)
+	})
+
+	// The error comes back on a full listing too. An organization without
+	// projects passes trivially.
+	It("reads the error of each project in the organization, if any", func(ctx SpecContext) {
+		org, err := admin.Organizations().ReadCurrent(ctx)
+		Expect(err).NotTo(HaveOccurred())
+
+		projects, err := admin.Projects().List(ctx, org.ID, config.WithFullFetch())
+		Expect(err).NotTo(HaveOccurred())
+		for i := range projects {
+			expectWellFormedError(&projects[i])
+		}
+	})
+
 	// requireSchemaV2Project returns the first project of the caller's
 	// organization on IKG schema v2, or skips: the platform refuses v2 on
 	// create today, so the spec activates on its own once such a project exists.

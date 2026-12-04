@@ -47,6 +47,8 @@ when it expires.
 
 ```go
 import (
+    "log"
+
     indykite "github.com/indykite/indykite-sdk-go"
     "github.com/indykite/indykite-sdk-go/audit"
     "github.com/indykite/indykite-sdk-go/authzen"
@@ -88,7 +90,23 @@ admin, err := indykite.NewAdminFromEnv(ctx, indykite.WithRegion("eu"))
 pol, err := admin.AuthorizationPolicies().Create(ctx, &config.CreateAuthorizationPolicy{
     ProjectID: projectID, Name: "can-provision", Policy: policyJSON, Status: config.StatusActive,
 })
+
+// Why a project failed to be set up or updated (nil Error: nothing to report).
+project, err := admin.Projects().Read(ctx, projectID)
+if err != nil {
+    log.Fatal(err)
+}
+if project.Error != nil {
+    log.Printf("project %s: %s (code %d)", project.IkgStatus, project.Error.Message, project.Error.Code)
+}
 ```
+
+A project `Error` carries a stable `Code` (the `config.ProjectError*` constants; the platform
+may add codes, so fall back to `Message`) and a `Message` for the user. The project itself
+failed only when `IkgStatus` is `config.ProjectIkgStatusFailed`; with
+`config.ProjectIkgStatusActive` the last update failed and the project still uses its previous
+database. `Projects().List` returns only metadata by default: pass `config.WithFullFetch()` to
+get the error of each project.
 
 Config mutations are guarded by ETags for optimistic concurrency: `Read` captures the ETag,
 `Update`/`Delete` send it as `If-Match`.
