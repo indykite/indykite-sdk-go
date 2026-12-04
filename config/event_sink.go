@@ -84,7 +84,12 @@ type EventSinkFilter struct {
 }
 
 // EventSinkRoute routes matching events to a provider. Routes are evaluated
-// sequentially; StopProcessing short-circuits later routes.
+// sequentially; with StopProcessing, the routes after this one do not get an
+// event that this route matches.
+//
+// Prefer StopProcessing on each route: when the send to one route fails, the
+// event is sent again later to all routes it matches, also to the routes that
+// already received it.
 type EventSinkRoute struct {
 	ProviderID     string          `json:"provider_id"`
 	DisplayName    string          `json:"display_name,omitempty"`

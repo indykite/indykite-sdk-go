@@ -37,9 +37,48 @@ const (
 	IkgSchemaVersionV2 = "v2"
 )
 
+// IKG statuses (Project.IkgStatus) that decide how to read Project.Error. The
+// platform reports other statuses too (PENDING while a new project is set up,
+// PAUSED, INVALID); these are the two the error depends on.
+const (
+	// ProjectIkgStatusActive is a project with a working IKG.
+	ProjectIkgStatusActive = "ACTIVE"
+	// ProjectIkgStatusFailed is a project whose IKG could not be set up.
+	ProjectIkgStatusFailed = "FAILED"
+)
+
+// Codes of a ProjectError. A code never changes its meaning; the platform may
+// add new ones, so treat any other code (0 included) as a generic failure and
+// show Message.
+const (
+	// ProjectErrorSetupFailed: unable to finish the database setup.
+	ProjectErrorSetupFailed uint32 = 1
+	// ProjectErrorConnectionFailed: unable to connect to the database.
+	ProjectErrorConnectionFailed uint32 = 2
+	// ProjectErrorDatabaseInUse: the database is already linked to another project.
+	ProjectErrorDatabaseInUse uint32 = 3
+	// ProjectErrorDatabaseNotFound: the database does not exist.
+	ProjectErrorDatabaseNotFound uint32 = 4
+	// ProjectErrorRequirementsNotMet: the database does not meet the minimum requirements.
+	ProjectErrorRequirementsNotMet uint32 = 5
+	// ProjectErrorCreateFailed: unable to create the database.
+	ProjectErrorCreateFailed uint32 = 6
+	// ProjectErrorSetupTimedOut: the database took too long to become ready.
+	ProjectErrorSetupTimedOut uint32 = 7
+)
+
+// ProjectError is the reason why a project failed to be set up or updated.
+type ProjectError struct {
+	// Message describes the error to the user.
+	Message string `json:"message"`
+	// Code identifies the error; see the ProjectError* constants.
+	Code uint32 `json:"code"`
+}
+
 // Project is an organization-scoped project (formerly application space).
 // DBConnection is passed through as raw JSON; see the platform API reference.
 type Project struct {
+	Error *ProjectError `json:"error,omitempty"`
 	Metadata
 	Region           string `json:"region,omitempty"`
 	IkgSize          string `json:"ikg_size,omitempty"`
@@ -81,7 +120,8 @@ type ProjectAPI struct {
 
 // List returns the projects in an organization. Without WithFullFetch only the
 // Metadata of each project is populated; Region, IkgSize, IkgSchemaVersion and
-// the other project fields need the full fetch.
+// the other project fields need the full fetch. Use it as well when you need
+// Error: only the full fetch is sure to return it.
 func (a *ProjectAPI) List(ctx context.Context, orgID string, opts ...ListOption) ([]Project, error) {
 	return listResource[Project](ctx, a.t, pathProjects, orgListQuery(orgID, opts))
 }

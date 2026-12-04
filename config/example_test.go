@@ -57,6 +57,36 @@ func ExampleAppAgentCredentialAPI_Create() {
 	fmt.Println(len(cred.ApplicationAgentConfig) > 0)
 }
 
+// Find out why a project is not usable. Error is nil when there is nothing to
+// report; with a FAILED status the project itself failed, with ACTIVE only the
+// last update failed and the project keeps its previous database.
+func ExampleProjectAPI_Read() {
+	ctx := context.Background()
+	admin, err := indykite.NewAdminFromEnv(ctx)
+	if err != nil {
+		return
+	}
+
+	project, err := admin.Projects().Read(ctx, "gid:project")
+	if err != nil {
+		return
+	}
+	if project.Error == nil {
+		return
+	}
+
+	switch project.Error.Code {
+	case config.ProjectErrorConnectionFailed, config.ProjectErrorDatabaseNotFound:
+		fmt.Println("check the db_connection of the project:", project.Error.Message)
+	default:
+		// The platform may add codes; the message always describes the error.
+		fmt.Println(project.Error.Message)
+	}
+	if project.IkgStatus == config.ProjectIkgStatusFailed {
+		fmt.Println("the project could not be set up")
+	}
+}
+
 // Route audit events to Kafka with an event sink.
 func ExampleEventSinkAPI_Create() {
 	ctx := context.Background()
