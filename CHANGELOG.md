@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.0](https://github.com/indykite/indykite-sdk-go/compare/v0.82.1...v0.83.0) (2026-12-05)
+
+
+### Features
+
+* add error field in project + resolver and events modif ([e80ddae](https://github.com/indykite/indykite-sdk-go/commit/e80ddae91ae2b50c75f56e298c710c3d3102c426))
+
 ## [0.82.1](https://github.com/indykite/indykite-sdk-go/compare/v0.82.0...v0.82.1) (2026-11-30)
 
 
