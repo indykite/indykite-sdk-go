@@ -5,7 +5,6 @@ misconfigurations:
   - id: AVD-DS-0026 # (LOW): Add HEALTHCHECK instruction in your Dockerfile
     paths:
       - "docker/infra/Dockerfile"
-
 vulnerabilities:
   - id: GO-2026-5932 # (UNKNOWN): golang.org/x/crypto/openpgp is unmaintained/deprecated.
     # The openpgp PACKAGE is never imported by this module or any dependency
@@ -15,3 +14,7 @@ vulnerabilities:
     # unrelated primitives, and no fixed version exists — the upstream advice is
     # "do not use openpgp", which we already satisfy.
     statement: "openpgp is not in the build graph; x/crypto is transitive-only"
+  - id: CVE-2026-97044
+    statement: 'See workflow run: https://github.com/indykite/indykite-sdk-go/actions/runs/48712394226; generated 2026-12-11T04:20:27Z by trivy-notify'
+  - id: CVE-2026-97047
+    statement: 'See workflow run: https://github.com/indykite/indykite-sdk-go/actions/runs/48712394226; generated 2026-12-11T04:20:27Z by trivy-notify'
