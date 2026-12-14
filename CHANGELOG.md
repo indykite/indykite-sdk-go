@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.83.1](https://github.com/indykite/indykite-sdk-go/compare/v0.83.0...v0.83.1) (2026-12-14)
+
+
+### Miscellaneous Chores
+
+* **deps:** update module golang.org/x/net to v0.64.0 [SECURITY] ([282d826](https://github.com/indykite/indykite-sdk-go/commit/282d826389982abd2a821730652ce734a4dcdbaf))
+
 ## [0.83.0](https://github.com/indykite/indykite-sdk-go/compare/v0.82.1...v0.83.0) (2026-12-05)
 
 
